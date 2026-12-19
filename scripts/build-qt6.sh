@@ -65,6 +65,13 @@ if [[ "$downloaded" != true ]]; then
 fi
 tar -xf "$archive" -C "$src_dir" --strip-components=1
 
+# On Linux, install a static libxcb-cursor with Qt (see build-xcb-util-cursor.sh)
+# and make Qt use it.
+if [[ "$(uname -s)" == Linux ]]; then
+  bash "$script_dir/build-xcb-util-cursor.sh" "$prefix"
+  export PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+fi
+
 # Size optimization and leaving out the built-in MIME database and time zone
 # support (about 4 MB each) reduce the size of the executables linking Qt.
 cd "$build_dir"
@@ -90,13 +97,52 @@ cd "$build_dir"
 cmake --build . --parallel
 cmake --install .
 
+# On Linux, make projects linking Qt use the static libxcb-cursor installed with
+# Qt, also when only Qt6_DIR is set (the Qt directory is then not searched) and
+# when the system has a shared libxcb-cursor. FindXCB does not search for the
+# library and header if these variables are already set, so set them in the
+# "extra cmake code" section, which runs before the dependencies are found.
+if [[ "$(uname -s)" == Linux ]]; then
+  config=$prefix/lib/cmake/Qt6XcbQpaPrivate/Qt6XcbQpaPrivateConfig.cmake
+  marker="# Extra cmake code begin"
+  if ! grep -q "^$marker\$" "$config"; then
+    echo "'$marker' not found in $config" >&2
+    exit 1
+  fi
+  sed -i "/^$marker\$/r /dev/stdin" "$config" << 'EOF'
+# Use the static libxcb-cursor installed with Qt (added by qt-static-build)
+get_filename_component(_qt_static_build_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+if(NOT XCB_CURSOR_LIBRARY)
+    set(XCB_CURSOR_LIBRARY "${_qt_static_build_prefix}/lib/libxcb-cursor.a" CACHE FILEPATH "")
+endif()
+if(NOT XCB_CURSOR_INCLUDE_DIR)
+    set(XCB_CURSOR_INCLUDE_DIR "${_qt_static_build_prefix}/include" CACHE PATH "")
+endif()
+unset(_qt_static_build_prefix)
+EOF
+fi
+
+# Point CMake to Qt using only Qt6_DIR, which is the most demanding way for
+# finding the dependencies.
 cmake \
   -S "$script_dir/../tests/smoke" \
   -B "$work_dir/smoke" \
   -G Ninja \
   -DCMAKE_BUILD_TYPE:STRING=Release \
-  -DCMAKE_PREFIX_PATH:PATH="$prefix"
+  -DQt6_DIR:PATH="$prefix/lib/cmake/Qt6"
 cmake --build "$work_dir/smoke"
+
+# On Linux, check that executables linking Qt do not need shared libraries
+# that are missing from many installations.
+if [[ "$(uname -s)" == Linux ]]; then
+  needed=$(readelf -d "$work_dir/smoke/smoke" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
+  echo "Shared libraries needed by executables linking Qt:" $needed
+  unwanted=$(echo "$needed" | grep -E '^lib(xcb-cursor|fontconfig|freetype)\.so' || true)
+  if [[ -n "$unwanted" ]]; then
+    echo "Unexpected shared library dependencies:" $unwanted >&2
+    exit 1
+  fi
+fi
 
 cd "$work_dir"
 tar -cJf "$output_dir/$name.tar.xz" "$name"

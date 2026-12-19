@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       qt_version:
-        description: "Qt version to build (e.g. 6.12.0)"
+        description: "Qt version to build (e.g. 6.12.1)"
         required: true
-        default: "6.12.0"
+        default: "6.12.1"
       publish:
         description: "Publish the archives as a GitHub release"
         type: boolean
@@ -27,7 +27,7 @@ on:
 permissions: {} # No permissions are granted at the workflow level
 
 env:
-  QT_VERSION: ${{ inputs.qt_version || '6.12.0' }}
+  QT_VERSION: ${{ inputs.qt_version || '6.12.1' }}
 
 jobs:
   build:
@@ -67,7 +67,7 @@ jobs:
             arch: arm64
             runner: macos-15
     env:
-      ARCHIVE_NAME: qt-${{ inputs.qt_version || '6.12.0' }}-static-${{ matrix.platform }}-${{ matrix.arch }}
+      ARCHIVE_NAME: qt-${{ inputs.qt_version || '6.12.1' }}-static-${{ matrix.platform }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -107,7 +107,7 @@ jobs:
             ${{ matrix.image }} \
             bash -c "bash scripts/install-linux-deps.sh && \
               bash scripts/build-qt6.sh '$QT_VERSION' '$ARCHIVE_NAME' dist \
-                -xcb -fontconfig -system-freetype -no-glib"
+                -xcb -no-fontconfig -qt-freetype -no-glib"
 
       - name: Build Qt (macOS)
         if: runner.os == 'macOS'
@@ -166,8 +166,14 @@ jobs:
 
           To reduce the size of executables, Qt is built optimized for size and without the built-in
           MIME database and time zone support (\`-no-feature-mimetype-database -no-feature-timezone\`).
-          On Linux, linking requires the X11/xcb, xkbcommon, and fontconfig development packages
-          (see \`scripts/install-linux-deps.sh\`).
+          On Linux:
+
+          - Linking requires the X11/xcb and xkbcommon development packages (see \`scripts/install-linux-deps.sh\`).
+          - libxcb-cursor is included as a static library, so executables do not need it at runtime.
+            The Qt CMake package points to it, so setting \`Qt6_DIR\` or \`CMAKE_PREFIX_PATH\` is enough.
+          - Qt is built without fontconfig and uses its bundled FreeType, so executables do not depend on
+            fontconfig or FreeType. Qt does not find system fonts: applications that display text need to
+            point the \`QT_QPA_FONTDIR\` environment variable to a directory containing fonts.
 
           SHA256 checksums are listed in \`SHA256SUMS.txt\`.
           EOF
