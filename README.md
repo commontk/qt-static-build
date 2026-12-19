@@ -22,6 +22,7 @@ Each release contains:
 | 5.11.2 |                                                   |                                                 | [5.11.2-static-ltcg-msvc2017-x86][5.11.2] |
 | 5.15.2 | [qt-5.15.2-manylinux2.28-static-x86_64][5.15.2-l] | [qt-5.15.2-macosx10.13-static-x86_64][5.15.2-m] |                                           |
 | 6.12.0 | [manylinux_2_28-x86_64, arm64][6.12.0]            | [macos-x86_64, arm64][6.12.0]                   | [windows-msvc2022-x86_64, arm64][6.12.0]  |
+| 6.12.1 | [manylinux_2_28-x86_64, arm64][6.12.1]            | [macos-x86_64, arm64][6.12.1]                   | [windows-msvc2022-x86_64, arm64][6.12.1]  |
 
 [4.7.4-m]: https://github.com/jcfr/qt-static-build/releases/tag/4.7.4-macosx-10.6-g%2B%2B
 [4.8.6-l]: https://github.com/jcfr/qt-static-build/releases/tag/4.8.6-centos-5.5
@@ -30,6 +31,7 @@ Each release contains:
 [5.15.2-l]: https://github.com/jcfr/qt-static-build/releases/tag/qt-5.15.2-manylinux2.28-static-x86_64
 [5.15.2-m]: https://github.com/jcfr/qt-static-build/releases/tag/qt-5.15.2-macosx10.13-static-x86_64
 [6.12.0]: ../../releases/tag/qt-6.12.0-static
+[6.12.1]: ../../releases/tag/qt-6.12.1-static
 
 ## Building Qt6
 
