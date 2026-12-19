@@ -49,5 +49,6 @@ six archives and their SHA256 checksums.
 The same scripts can be run locally:
 
 - Linux, macOS: `scripts/build-qt6.sh <qt-version> <name> <output-dir> [extra configure args...]`
-  (on Linux, run `scripts/install-linux-deps.sh` first in a `manylinux_2_28` container)
+  (on Linux, run `scripts/install-linux-deps.sh` first in a `manylinux_2_28` container, and pass
+  `-xcb -no-fontconfig -qt-freetype -no-glib` as extra configure arguments, as the workflow does)
 - Windows, from an MSVC developer prompt: `scripts/build-qt6.ps1 -QtVersion <qt-version> -Name <name> -OutputDir <output-dir>`

@@ -107,7 +107,7 @@ jobs:
             ${{ matrix.image }} \
             bash -c "bash scripts/install-linux-deps.sh && \
               bash scripts/build-qt6.sh '$QT_VERSION' '$ARCHIVE_NAME' dist \
-                -xcb -fontconfig -system-freetype -no-glib"
+                -xcb -no-fontconfig -qt-freetype -no-glib"
 
       - name: Build Qt (macOS)
         if: runner.os == 'macOS'
@@ -166,8 +166,12 @@ jobs:
 
           To reduce the size of executables, Qt is built optimized for size and without the built-in
           MIME database and time zone support (\`-no-feature-mimetype-database -no-feature-timezone\`).
-          On Linux, linking requires the X11/xcb, xkbcommon, and fontconfig development packages
-          (see \`scripts/install-linux-deps.sh\`).
+          On Linux:
+
+          - Linking requires the X11/xcb and xkbcommon development packages (see \`scripts/install-linux-deps.sh\`).
+          - Qt is built without fontconfig and uses its bundled FreeType, so executables do not depend on
+            fontconfig or FreeType. Qt does not find system fonts: applications that display text need to
+            point the \`QT_QPA_FONTDIR\` environment variable to a directory containing fonts.
 
           SHA256 checksums are listed in \`SHA256SUMS.txt\`.
           EOF

@@ -98,6 +98,18 @@ cmake \
   -DCMAKE_PREFIX_PATH:PATH="$prefix"
 cmake --build "$work_dir/smoke"
 
+# On Linux, check that executables linking Qt do not need shared libraries
+# that are missing from many installations.
+if [[ "$(uname -s)" == Linux ]]; then
+  needed=$(readelf -d "$work_dir/smoke/smoke" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
+  echo "Shared libraries needed by executables linking Qt:" $needed
+  unwanted=$(echo "$needed" | grep -E '^lib(fontconfig|freetype)\.so' || true)
+  if [[ -n "$unwanted" ]]; then
+    echo "Unexpected shared library dependencies:" $unwanted >&2
+    exit 1
+  fi
+fi
+
 cd "$work_dir"
 tar -cJf "$output_dir/$name.tar.xz" "$name"
 echo "Created $output_dir/$name.tar.xz"

@@ -3,6 +3,8 @@
 # Install the packages needed to build static qtbase (including the xcb
 # platform plugin) in a manylinux_2_28 (AlmaLinux 8) container.
 #
+# Qt is built without fontconfig and uses its bundled FreeType.
+#
 set -euo pipefail
 
 # EPEL (needed for xcb-util-cursor-devel) mirrors are often unreachable or
@@ -23,8 +25,6 @@ EOF
 
 for attempt in 1 2 3; do
   if dnf install -y --setopt=retries=10 \
-  fontconfig-devel \
-  freetype-devel \
   libX11-devel \
   libXext-devel \
   libXrender-devel \
