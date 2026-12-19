@@ -169,6 +169,8 @@ jobs:
           On Linux:
 
           - Linking requires the X11/xcb and xkbcommon development packages (see \`scripts/install-linux-deps.sh\`).
+          - libxcb-cursor is included as a static library, so executables do not need it at runtime.
+            The Qt CMake package points to it, so setting \`Qt6_DIR\` or \`CMAKE_PREFIX_PATH\` is enough.
           - Qt is built without fontconfig and uses its bundled FreeType, so executables do not depend on
             fontconfig or FreeType. Qt does not find system fonts: applications that display text need to
             point the \`QT_QPA_FONTDIR\` environment variable to a directory containing fonts.
