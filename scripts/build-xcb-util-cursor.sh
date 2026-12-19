@@ -20,16 +20,39 @@
 set -euo pipefail
 
 version=0.1.6
-sha256=fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933
+sha256=eae38b2dfc5c529a886e507ef576b12d2a20aa1f149608e4853af760f31be60b
 
 prefix=$(mkdir -p "$1" && cd "$1" && pwd)
 work_dir=${QT_WORK_DIR:-$PWD/_work}/xcb-util-cursor
-archive=xcb-util-cursor-$version.tar.xz
+archive=xcb-util-cursor-$version.tar.gz
+
+# xorg.freedesktop.org is sometimes unreachable. Debian's source archive is
+# the same file as the upstream .tar.gz (the xorg mirrors lag behind).
+urls=(
+  "https://xorg.freedesktop.org/archive/individual/lib/$archive"
+  "https://deb.debian.org/debian/pool/main/x/xcb-util-cursor/xcb-util-cursor_$version.orig.tar.gz"
+)
 
 mkdir -p "$work_dir"
 cd "$work_dir"
-curl -fsSL --retry 5 -o "$archive" "https://xorg.freedesktop.org/archive/individual/lib/$archive"
-echo "$sha256  $archive" | sha256sum -c -
+downloaded=false
+for attempt in 1 2 3; do
+  for url in "${urls[@]}"; do
+    echo "Downloading $url"
+    rm -f "$archive"
+    if curl -fsSL --connect-timeout 30 --max-time 300 -o "$archive" "$url" \
+      && echo "$sha256  $archive" | sha256sum -c -; then
+      downloaded=true
+      break 2
+    fi
+    echo "Download from $url failed"
+  done
+  sleep 30
+done
+if [[ "$downloaded" != true ]]; then
+  echo "Failed to download $archive" >&2
+  exit 1
+fi
 tar -xf "$archive"
 cd "xcb-util-cursor-$version"
 
